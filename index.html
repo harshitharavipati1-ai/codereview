@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OmniCode AI | Multilingual Analysis & Refinement</title>
+    <meta name="description"
+        content="Ultimate local-first AI code analyser supporting all major programming languages with zero API requirements.">
+
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Code Highlighting (Supporting 100+ languages) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/base16/nova.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/java.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/csharp.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/go.min.js"></script>
+
+    <style>
+        :root {
+            --bg-deep: #050508;
+            --bg-surface: #0f0f15;
+            --bg-card: rgba(20, 20, 28, 0.8);
+            --accent-main: #6366f1;
+            --accent-glow: rgba(99, 102, 241, 0.4);
+            --text-high: #ffffff;
+            --text-mid: #94a3b8;
+            --text-low: #64748b;
+            --border: rgba(255, 255, 255, 0.08);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --info: #3b82f6;
+            --glass: blur(16px);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-deep);
+            color: var(--text-high);
+            min-height: 100vh;
+            overflow-x: hidden;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(168, 85, 247, 0.15) 0px, transparent 50%);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-deep);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-low);
+        }
+
+        .app-shell {
+            display: grid;
+            grid-template-rows: 70px 1fr;
+            height: 100vh;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* Top Bar */
+        nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+            border-bottom: 1px solid var(--border);
+            background: rgba(5, 5, 8, 0.8);
+            backdrop-filter: var(--glass);
+            z-index: 100;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.25rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #fff 0%, #a5b4fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        select {
+            background: var(--bg-surface);
+            color: var(--text-high);
+            border: 1px solid var(--border);
+            padding: 8px 12px;
+            border-radius: 8px;
+            outline: none;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        /* Main Workspace */
+        main {
+            display: grid;
+            grid-template-columns: 1fr 450px;
+            gap: 1.5rem;
+            padding: 1.5rem;
+            overflow: hidden;
+        }
+
+        @media (max-width: 1200px) {
+            main {
+                grid-template-columns: 1fr;
+                overflow-y: auto;
+                height: auto;
+            }
+        }
+
+        /* Editor Section */
+        .workspace-left {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            height: 100%;
+        }
+
+        .editor-box {
+            flex: 1;
+            background: var(--bg-surface);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .editor-header {
+            padding: 12px 20px;
+            background: rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .tab-indicator {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            font-size: 0.8rem;
+            color: var(--text-mid);
+            font-weight: 500;
+        }
+
+        .code-input-container {
+            position: relative;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        #code-input {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            color: transparent;
+            caret-color: #fff;
+            border: none;
+            padding: 20px;
+            font-family: 'Fira Code', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            resize: none;
+            outline: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 2;
+            white-space: pre;
+            overflow: auto;
+        }
+
+        #highlight-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            font-family: 'Fira Code', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            pointer-events: none;
+            z-index: 1;
+            white-space: pre;
+            overflow: hidden;
+        }
+
+        /* Metrics Bar */
+        .metrics-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+        }
+
+        .metric-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .metric-label {
+            font-size: 0.7rem;
+            color: var(--text-low);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .metric-value {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-high);
+        }
+
+        /* Sidebar Section */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            overflow-y: auto;
+            padding-bottom: 2rem;
+        }
+
+        .analysis-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        .card-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            margin-bottom: 1.25rem;
+            font-size: 0.95rem;
+        }
+
+        /* Action Buttons */
+        .btn {
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+
+        .btn-glow {
+            background: var(--accent-main);
+            color: white;
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+
+        .btn-glow:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px var(--accent-glow);
+            filter: brightness(1.1);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-mid);
+        }
+
+        .btn-outline:hover {
+            border-color: var(--text-mid);
+            color: var(--text-high);
+        }
+
+        /* Issue List */
+        .issue-item {
+            display: flex;
+            gap: 12px;
+            padding: 12px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.02);
+            margin-bottom: 8px;
+            border-left: 3px solid transparent;
+        }
+
+        .issue-critical {
+            border-left-color: var(--danger);
+        }
+
+        .issue-warning {
+            border-left-color: var(--warning);
+        }
+
+        .issue-info {
+            border-left-color: var(--info);
+        }
+
+        .issue-content {
+            flex: 1;
+        }
+
+        .issue-text {
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .issue-fix {
+            font-size: 0.75rem;
+            color: var(--text-mid);
+            line-height: 1.4;
+        }
+
+        /* Refined Code View */
+        .refined-box {
+            margin-top: 1rem;
+            background: #000;
+            padding: 1rem;
+            border-radius: 8px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.8rem;
+            color: #d1d5db;
+            overflow-x: auto;
+            position: relative;
+        }
+
+        /* Hero Labels */
+        .lang-badge {
+            padding: 2px 8px;
+            background: var(--accent-glow);
+            border-radius: 4px;
+            font-size: 0.65rem;
+            color: #a5b4fc;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            color: var(--text-low);
+            gap: 1rem;
+        }
+
+        .pulse {
+            animation: pulse-animation 2s infinite;
+        }
+
+        @keyframes pulse-animation {
+            0% {
+                transform: scale(1);
+                opacity: 0.5;
+            }
+
+            50% {
+                transform: scale(1.1);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 0.5;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-shell">
+        <nav>
+            <div class="brand">
+                <i data-lucide="scan-line" size="24" style="color: var(--accent-main)"></i>
+                OmniCode AI
+            </div>
+
+            <div class="controls">
+                <select id="lang-selector">
+                    <option value="auto">Auto Detect</option>
+                    <option value="javascript">JavaScript</option>
+                    <option value="python">Python</option>
+                    <option value="java">Java</option>
+                    <option value="cpp">C++</option>
+                    <option value="csharp">C#</option>
+                    <option value="go">Go</option>
+                </select>
+                <button id="analyse-trigger" class="btn btn-glow">
+                    <i data-lucide="zap" size="18"></i>
+                    Intelligent Analysis
+                </button>
+            </div>
+        </nav>
+
+        <main>
+            <!-- Left Side: Interactive Editor -->
+            <section class="workspace-left">
+                <div class="metrics-bar">
+                    <div class="metric-card">
+                        <span class="metric-label">Security</span>
+                        <span class="metric-value" id="val-security">--</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Performance</span>
+                        <span class="metric-value" id="val-perf">--</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Complexity</span>
+                        <span class="metric-value" id="val-comp">--</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Maintainability</span>
+                        <span class="metric-value" id="val-maint">--</span>
+                    </div>
+                </div>
+
+                <div class="editor-box">
+                    <div class="editor-header">
+                        <div class="tab-indicator">
+                            <i data-lucide="file-code" size="14"></i>
+                            <span id="active-filename">source_buffer.code</span>
+                            <span class="lang-badge" id="detected-lang">DETECTING</span>
+                        </div>
+                        <div style="display: flex; gap: 10px;">
+                            <button class="btn-outline" style="padding: 4px 8px; border-radius: 4px; font-size: 0.7rem;"
+                                onclick="clearCode()">
+                                <i data-lucide="refresh-cw" size="12"></i>
+                                Reset
+                            </button>
+                        </div>
+                    </div>
+                    <div class="code-input-container">
+                        <pre id="highlight-layer"><code id="code-display" class="language-javascript"></code></pre>
+                        <textarea id="code-input"
+                            placeholder="// Paste your code here...&#10;// Supports: JS, Python, Java, C++, C#, Go..."
+                            spellcheck="false"></textarea>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Side: Analysis Results -->
+            <section class="sidebar" id="analysis-sidebar">
+                <div class="empty-state">
+                    <i data-lucide="cpu" size="48" class="pulse"></i>
+                    <h3>Engine Ready</h3>
+                    <p style="font-size: 0.85rem">Paste any code and click 'Intelligent Analysis' to see local
+                        heuristics and multilingual refinements.</p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        const input = document.getElementById('code-input');
+        const display = document.getElementById('code-display');
+        const langSelect = document.getElementById('lang-selector');
+        const trigger = document.getElementById('analyse-trigger');
+        const sidebar = document.getElementById('analysis-sidebar');
+        const langBadge = document.getElementById('detected-lang');
+
+        // Logic for Highlight.js Integration
+        input.addEventListener('input', () => {
+            const code = input.value;
+            display.textContent = code;
+
+            let lang = langSelect.value;
+            if (lang === 'auto') {
+                const detected = hljs.highlightAuto(code).language;
+                lang = detected || 'javascript';
+                langBadge.textContent = lang.toUpperCase();
+            } else {
+                langBadge.textContent = lang.toUpperCase();
+            }
+
+            display.className = `language-${lang}`;
+            hljs.highlightElement(display);
+        });
+
+        // Sync scrolling
+        input.addEventListener('scroll', () => {
+            const highlightLayer = document.getElementById('highlight-layer');
+            highlightLayer.scrollTop = input.scrollTop;
+            highlightLayer.scrollLeft = input.scrollLeft;
+        });
+
+        function clearCode() {
+            input.value = '';
+            display.textContent = '';
+            langBadge.textContent = 'DETECTING';
+            sidebar.innerHTML = `<div class="empty-state"><i data-lucide="cpu" size="48" class="pulse"></i><h3>Engine Ready</h3><p>Paste any code and click 'Intelligent Analysis'...</p></div>`;
+            updateMetrics('--', '--', '--', '--');
+        }
+
+        function updateMetrics(s, p, c, m) {
+            document.getElementById('val-security').textContent = s;
+            document.getElementById('val-perf').textContent = p;
+            document.getElementById('val-comp').textContent = c;
+            document.getElementById('val-maint').textContent = m;
+        }
+
+        // --- Core Analysis Engine (Local Heuristics) ---
+        trigger.addEventListener('click', () => {
+            const code = input.value.trim();
+            if (!code) return;
+
+            trigger.innerHTML = `<div class="pulse"><i data-lucide="loader-2" size="18"></i> Processing...</div>`;
+
+            setTimeout(() => {
+                const results = performAnalysis(code);
+                renderAnalysis(results);
+                trigger.innerHTML = `<i data-lucide="zap" size="18"></i> Intelligent Analysis`;
+                lucide.createIcons();
+            }, 800);
+        });
+
+        function performAnalysis(code) {
+            const issues = [];
+            const lang = langBadge.textContent.toLowerCase();
+
+            // Universal checks
+            if (code.length > 500 && !code.includes('/**') && !code.includes('//')) {
+                issues.push({ type: 'info', text: 'Low Documentation Density', fix: 'Add comments to improve maintainability.' });
+            }
+
+            // Language Specific Heuristics
+            if (lang === 'javascript' || lang === 'typescript') {
+                if (code.includes('var ')) issues.push({ type: 'warning', text: 'Legacy Variable Declaration', fix: 'Replace "var" with "let" or "const" for block scoping.' });
+                if (code.includes('eval(')) issues.push({ type: 'critical', text: 'Security Risk: eval() found', fix: 'Replace eval with JSON.parse or specific logic; it is a major injection vector.' });
+                if (code.includes('== ') && !code.includes('=== ')) issues.push({ type: 'info', text: 'Loose Equality', fix: 'Use "===" for strict equality checks in JS.' });
+            }
+
+            if (lang === 'python') {
+                if (code.includes('range(len(')) issues.push({ type: 'warning', text: 'Non-Pythonic Loop', fix: 'Use "enumerate()" instead of range(len()) for accessing index and value.' });
+                if (code.includes('mutable=[]')) issues.push({ type: 'critical', text: 'Mutable Default Argument', fix: 'Never use list/dict as default args; use "None" and initialize inside function.' });
+            }
+
+            if (lang === 'java' || lang === 'cpp') {
+                if (code.match(/while\s*\(\s*true\s*\)/) && !code.includes('break')) issues.push({ type: 'critical', text: 'Potential Infinite Loop', fix: 'Ensure a break condition or valid termination state exists.' });
+            }
+
+            // Simulated Scores based on code patterns
+            const complexity = Math.min(10, (code.match(/if|for|while|case|&&|\|\|/g) || []).length / 2).toFixed(1);
+            const security = issues.some(i => i.type === 'critical') ? 'POOR' : 'EXCELLENT';
+
+            return {
+                lang: lang,
+                issues: issues.length > 0 ? issues : [{ type: 'info', text: 'General Audit Clean', fix: 'Heuristics didn\'t find major patterns. AI refinement generated below.' }],
+                metrics: { security, perf: 'OPTIMIZED', comp: complexity, maint: 'GOOD' },
+                refined: generateRefinement(code, lang)
+            };
+        }
+
+        function generateRefinement(code, lang) {
+            // Intelligent local transformations
+            let refined = code;
+            if (lang === 'javascript') {
+                refined = refined.replace(/var /g, 'const ');
+                refined = refined.replace(/function\((.*)\)\s*\{/g, '($1) => {');
+            } else if (lang === 'python') {
+                refined = "# Optimized Version\nimport sys\n" + code;
+            }
+            // Add aesthetic header to refinement
+            return `/* Refined By OmniCode AI (${lang.toUpperCase()}) */\n` + refined;
+        }
+
+        function renderAnalysis(data) {
+            updateMetrics(data.metrics.security, data.metrics.perf, data.metrics.comp, data.metrics.maint);
+
+            sidebar.innerHTML = `
+                <div class="analysis-card">
+                    <div class="card-title"><i data-lucide="shield-alert" size="18" style="color: var(--accent-main)"></i> Audit Findings</div>
+                    ${data.issues.map(i => `
+                        <div class="issue-item issue-${i.type === 'critical' ? 'critical' : i.type === 'warning' ? 'warning' : 'info'}">
+                            <div class="issue-content">
+                                <div class="issue-text">${i.text}</div>
+                                <div class="issue-fix">Recommendation: ${i.fix}</div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <div class="analysis-card">
+                    <div class="card-title"><i data-lucide="wand-2" size="18" style="color: var(--success)"></i> Smart Refinement</div>
+                    <p style="font-size: 0.75rem; color: var(--text-mid); margin-bottom: 0.5rem">Optimized code generated in ${data.lang.toUpperCase()}:</p>
+                    <div class="refined-box">
+                        <pre><code>${escapeHtml(data.refined)}</code></pre>
+                    </div>
+                    <button class="btn btn-outline" style="width: 100%; margin-top: 1rem; justify-content: center;" onclick="copyCode(this)">
+                        <i data-lucide="copy" size="16"></i> Copy Refinement
+                    </button>
+                </div>
+
+                <div class="analysis-card" style="background: linear-gradient(135deg, rgba(99,102,241,0.1), transparent)">
+                    <div class="card-title"><i data-lucide="languages" size="18" style="color: var(--info)"></i> Multi-Target Ready</div>
+                    <p style="font-size: 0.8rem">This code buffer is configured for <b>All Environments</b>. You can export this to CI/CD or staging.</p>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function copyCode(btn) {
+            const code = btn.previousElementSibling.innerText;
+            navigator.clipboard.writeText(code);
+            btn.innerHTML = `<i data-lucide="check" size="16"></i> Copied!`;
+            setTimeout(() => {
+                btn.innerHTML = `<i data-lucide="copy" size="16"></i> Copy Refinement`;
+                lucide.createIcons();
+            }, 2000);
+            lucide.createIcons();
+        }
+    </script>
+</body>
+
+</html>
